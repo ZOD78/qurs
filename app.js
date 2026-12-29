@@ -275,18 +275,38 @@ $('dim').oninput = e => { cfg.dim = +e.target.value; back(); };
 $('dim').onchange = saveCfg;
 
 // ---------- adding files
+// A still from a video, for its sleeve. Gives up after 4 seconds and leaves the drawn sleeve.
+function frame(f) {
+  return new Promise(done => {
+    const v = document.createElement('video'), url = URL.createObjectURL(f);
+    let over = false;
+    const end = b => { if (over) return; over = true; clearTimeout(t); v.removeAttribute('src'); v.load(); URL.revokeObjectURL(url); done(b || null); };
+    const t = setTimeout(end, 4000);
+    v.muted = v.playsInline = true; v.preload = 'auto';
+    v.onerror = () => end();
+    v.onloadeddata = () => { v.currentTime = Math.min(1, (v.duration || 0) / 2); };
+    v.onseeked = () => {
+      if (!v.videoWidth) return end();
+      const c = document.createElement('canvas'); c.width = v.videoWidth; c.height = v.videoHeight;
+      try { c.getContext('2d').drawImage(v, 0, 0); c.toBlob(end, 'image/jpeg', .9); } catch { end(); }
+    };
+    v.src = url; v.load();
+  });
+}
 async function add(files) {
   let ok = 0, dup = 0, bad = 0, full = false, first = null, n = 0;
   navigator.storage?.persist?.().catch(() => {});
   for (const f of files) {
-    if (!/^audio\//.test(f.type) && !/\.(mp3|m4a|aac|wav|flac|ogg|opus|aiff?)$/i.test(f.name)) { bad++; continue; }
+    const film = /^video\//.test(f.type) || /\.(mp4|mov|m4v)$/i.test(f.name);
+    if (!film && !/^audio\//.test(f.type) && !/\.(mp3|m4a|aac|wav|flac|ogg|opus|aiff?)$/i.test(f.name)) { bad++; continue; }
     if (songs.some(s => s.name === f.name && s.size === f.size)) { dup++; continue; }
     toast(W.adding(++n, files.length));
     const t = await Tags.read(f);
     const s = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 8), name: f.name, size: f.size, title: t.title, artist: t.artist || '', album: t.album || '', fav: false, added: Date.now() + n / 1000 };
+    if (film && !t.cover) t.cover = await frame(f);
     if (t.cover) try { const c = await shrink(t.cover, 600, true); s.cover = c.blob; s.color = c.color; } catch {}
     try {
-      const copy = new Blob([await f.arrayBuffer()], { type: f.type || 'audio/mpeg' });
+      const copy = new Blob([await f.arrayBuffer()], { type: f.type || (film ? 'video/mp4' : 'audio/mpeg') });
       await change(['meta', 'file'], g => { g('meta').put(s); g('file').put(copy, s.id); });
     } catch (e) { console.warn(e); full = true; break; }
     songs.push(s); first ||= s.id; ok++;
