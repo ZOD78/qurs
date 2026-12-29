@@ -2,14 +2,14 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<title>قرص</title>
-<meta name="claude:search" content="Arabic personal music player for iPhone. Add your own audio files, flick through large album sleeves, and a disc slides up out of the sleeve and spins while a song plays. Deep teal, full screen, backgrounds follow the cover art. Also: offline music player, jukebox, MP3 player, vinyl player.">
+<title>Sleeve</title>
+<meta name="claude:search" content="Personal music player for iPhone, in Arabic and English. Add your own audio files, flick through large album sleeves, and a disc slides up out of the sleeve and spins while a song plays. Deep teal, full screen, backgrounds follow the cover art. Also: offline music player, jukebox, MP3 player, vinyl player.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#072a2e">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="قرص">
+<meta name="apple-mobile-web-app-title" content="Sleeve">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
@@ -123,52 +123,53 @@ input[type=range].dim{width:100%;height:44px;accent-color:var(--hot)}
 <div id="back"><i></i><i></i><b></b></div>
 <main id="app">
  <header>
-  <h1>قرص</h1>
-  <button id="bAdd" aria-label="أضف أغاني"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
-  <button id="bList" aria-label="البحث وقائمة الأغاني"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg></button>
-  <button id="bSet" aria-label="الخلفية والتخزين"><svg viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg></button>
+  <h1 dir="ltr">Sleeve</h1>
+  <button id="bAdd" aria-label="أضف أغاني" data-a="add"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+  <button id="bList" aria-label="البحث وقائمة الأغاني" data-a="find"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg></button>
+  <button id="bSet" aria-label="الخلفية والتخزين" data-a="prefs"><svg viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg></button>
  </header>
- <div id="rail" tabindex="0" aria-label="أغلفة الأغاني"></div>
+ <div id="rail" tabindex="0" aria-label="أغلفة الأغاني" data-a="rail"></div>
  <section id="deck">
   <div id="name"><div><h2 id="ti" dir="auto"></h2><p id="ar" dir="auto"></p></div>
-   <button id="fav" aria-label="المفضلة" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M12 20S4 15 4 9.3A4.3 4.3 0 0 1 12 7a4.3 4.3 0 0 1 8 2.3C20 15 12 20 12 20z"/></svg></button>
-   <button id="edit" aria-label="تعديل الأغنية"><svg viewBox="0 0 24 24"><g class="f" stroke="none"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></g></svg></button></div>
+   <button id="fav" aria-label="المفضلة" data-a="fav" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M12 20S4 15 4 9.3A4.3 4.3 0 0 1 12 7a4.3 4.3 0 0 1 8 2.3C20 15 12 20 12 20z"/></svg></button>
+   <button id="edit" aria-label="تعديل الأغنية" data-a="edit"><svg viewBox="0 0 24 24"><g class="f" stroke="none"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></g></svg></button></div>
   <div dir="ltr">
-   <input type="range" id="seek" min="0" max="1000" value="0" aria-label="موضع التشغيل">
+   <input type="range" id="seek" min="0" max="1000" value="0" aria-label="موضع التشغيل" data-a="seek">
    <div id="time"><span id="t0">0:00</span><span id="t1">0:00</span></div>
    <div id="keys">
-    <button id="shuf" aria-label="تشغيل عشوائي" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 7h3c5 0 6 10 11 10h4M3 17h3c1.700 0 2.900-1.100 4-2.600M13.500 9.200C14.500 7.900 15.600 7 17 7h4M18.500 4.500L21 7l-2.500 2.500M18.500 14.500L21 17l-2.500 2.500"/></svg></button>
-    <button id="prev" aria-label="السابقة"><svg viewBox="0 0 24 24"><path class="f" d="M19 6v12l-9-6zM6 6v12"/></svg></button>
-    <button id="play" aria-label="تشغيل"><svg viewBox="0 0 24 24"><path class="f" id="pp" d="M8 5v14l11-7z"/></svg></button>
-    <button id="next" aria-label="التالية"><svg viewBox="0 0 24 24"><path class="f" d="M5 6v12l9-6zM18 6v12"/></svg></button>
-    <button id="rep" aria-label="تكرار الأغنية" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M17 3l3 3-3 3M4 11V9a3 3 0 0 1 3-3h13M7 21l-3-3 3-3M20 13v2a3 3 0 0 1-3 3H4"/></svg></button>
+    <button id="shuf" aria-label="تشغيل عشوائي" data-a="shuffle" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 7h3c5 0 6 10 11 10h4M3 17h3c1.700 0 2.900-1.100 4-2.600M13.500 9.200C14.500 7.900 15.600 7 17 7h4M18.500 4.500L21 7l-2.500 2.500M18.500 14.500L21 17l-2.500 2.500"/></svg></button>
+    <button id="prev" aria-label="السابقة" data-a="prev"><svg viewBox="0 0 24 24"><path class="f" d="M19 6v12l-9-6zM6 6v12"/></svg></button>
+    <button id="play" aria-label="تشغيل" data-a="play"><svg viewBox="0 0 24 24"><path class="f" id="pp" d="M8 5v14l11-7z"/></svg></button>
+    <button id="next" aria-label="التالية" data-a="next"><svg viewBox="0 0 24 24"><path class="f" d="M5 6v12l9-6zM18 6v12"/></svg></button>
+    <button id="rep" aria-label="تكرار الأغنية" data-a="repeat" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M17 3l3 3-3 3M4 11V9a3 3 0 0 1 3-3h13M7 21l-3-3 3-3M20 13v2a3 3 0 0 1-3 3H4"/></svg></button>
    </div>
   </div>
  </section>
- <section id="none" hidden><h2>ما فيه أغاني بعد</h2><p>أضف ملفات MP3 أو M4A أو WAV أو FLAC من تطبيق "الملفات".</p><button class="go" id="bAdd2">أضف أغاني</button></section>
+ <section id="none" hidden><h2 data-t="emptyT">ما فيه أغاني بعد</h2><p data-t="emptyP">أضف ملفات MP3 أو M4A أو WAV أو FLAC من تطبيق "الملفات".</p><button class="go" id="bAdd2" data-t="add">أضف أغاني</button></section>
 </main>
 
-<dialog id="dList" aria-labelledby="h1l"><div class="top"><h2 id="h1l">الأغاني</h2><button data-x aria-label="إغلاق"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
- <div class="in"><input type="search" id="q" placeholder="اسم الأغنية أو الفنان" aria-label="بحث">
- <div class="tabs"><button id="tAll" aria-pressed="true">الكل</button><button id="tFav" aria-pressed="false">المفضلة</button></div>
- <ul id="songs"></ul><p class="note" id="noHit" hidden>ما فيه نتائج.</p></div></dialog>
+<dialog id="dList" aria-labelledby="h1l"><div class="top"><h2 id="h1l" data-t="songs">الأغاني</h2><button data-x aria-label="إغلاق" data-a="close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+ <div class="in"><input type="search" id="q" placeholder="اسم الأغنية أو الفنان" aria-label="بحث" data-a="search">
+ <div class="tabs"><button id="tAll" aria-pressed="true" data-t="all">الكل</button><button id="tFav" aria-pressed="false" data-t="fav">المفضلة</button></div>
+ <ul id="songs"></ul><p class="note" id="noHit" hidden data-t="noHit">ما فيه نتائج.</p></div></dialog>
 
-<dialog id="dEdit" aria-labelledby="h2l"><div class="top"><h2 id="h2l">تعديل الأغنية</h2><button data-x aria-label="إغلاق"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
- <form class="in" id="fEdit"><label for="eT">الاسم</label><input type="text" id="eT" dir="auto"><label for="eA">الفنان</label><input type="text" id="eA" dir="auto">
- <div class="row" style="margin-top:18px"><button class="go">حفظ</button><button type="button" class="plain" id="eC">غيّر الغلاف</button><button type="button" class="plain red" id="eD">حذف</button></div></form></dialog>
+<dialog id="dEdit" aria-labelledby="h2l"><div class="top"><h2 id="h2l" data-t="edit">تعديل الأغنية</h2><button data-x aria-label="إغلاق" data-a="close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+ <form class="in" id="fEdit"><label for="eT" data-t="name">الاسم</label><input type="text" id="eT" dir="auto"><label for="eA" data-t="artist">الفنان</label><input type="text" id="eA" dir="auto">
+ <div class="row" style="margin-top:18px"><button class="go" data-t="save">حفظ</button><button type="button" class="plain" id="eC" data-t="newCover">غيّر الغلاف</button><button type="button" class="plain red" id="eD" data-t="del">حذف</button></div></form></dialog>
 
-<dialog id="dSet" aria-labelledby="h3l"><div class="top"><h2 id="h3l">الخلفية والتخزين</h2><button data-x aria-label="إغلاق"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
- <div class="in"><h3>الخلفية</h3><div class="row" id="bgs"></div>
- <label for="dim">التعتيم</label><input class="dim" type="range" id="dim" min="0" max="85">
- <h3>التخزين</h3><p class="note" id="store"></p>
- <p class="note">الأغاني محفوظة في هذا الجهاز فقط. احتفظ بنسخة من ملفاتك، لأن النظام ممكن يمسح بيانات الموقع.</p>
- <div id="inst"><h3>التثبيت على الآيفون</h3><p class="note">من Safari اضغط زر المشاركة، ثم "إضافة إلى الشاشة الرئيسية". افتح التطبيق من الأيقونة قبل ما تضيف أغانيك.</p></div></div></dialog>
+<dialog id="dSet" aria-labelledby="h3l"><div class="top"><h2 id="h3l" data-t="prefs">الخلفية والتخزين</h2><button data-x aria-label="إغلاق" data-a="close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+ <div class="in"><h3 data-t="lang">اللغة</h3><div class="tabs"><button id="lAr" lang="ar">العربية</button><button id="lEn" lang="en">English</button></div><h3 data-t="bg">الخلفية</h3><div class="row" id="bgs"></div>
+ <label for="dim" data-t="dim">التعتيم</label><input class="dim" type="range" id="dim" min="0" max="85">
+ <h3 data-t="store">التخزين</h3><p class="note" id="store"></p>
+ <p class="note" data-t="keep">الأغاني محفوظة في هذا الجهاز فقط. احتفظ بنسخة من ملفاتك، لأن النظام ممكن يمسح بيانات الموقع.</p>
+ <div id="inst"><h3 data-t="instT">التثبيت على الآيفون</h3><p class="note" data-t="instP">من Safari اضغط زر المشاركة، ثم "إضافة إلى الشاشة الرئيسية". افتح التطبيق من الأيقونة قبل ما تضيف أغانيك.</p></div></div></dialog>
 
 <input type="file" id="fA" multiple accept="audio/*,.mp3,.m4a,.aac,.wav,.flac" hidden>
 <input type="file" id="fC" accept="image/*" hidden>
 <input type="file" id="fB" accept="image/*" hidden>
 <div id="toast" role="status"></div>
 <audio id="au" preload="auto"></audio>
+<script src="lang.js"></script>
 <script src="tags.js"></script>
 <script src="app.js"></script>
 </body>

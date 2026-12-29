@@ -2,8 +2,9 @@
 const $ = id => document.getElementById(id), au = $('au'), rail = $('rail');
 const still = matchMedia('(prefers-reduced-motion:reduce)');
 let songs = [], order = [], cur = null, mid = null, tab = 'all', editing = null, coverFor = null;
-let cfg = { bg: 'cover', dim: 35, shuf: false, rep: false, demoGone: false, last: null };
-const tints = [['#0e5a5e', 'أخضر بحري'], ['#8c2f1b', 'طوبي'], ['#20407a', 'أزرق'], ['#5d2347', 'توتي'], ['#1a1a1a', 'أسود']];
+let cfg = { bg: 'cover', dim: 35, shuf: false, rep: false, demoGone: false, last: null, lang: null };
+let W = Words.ar;
+const tints = ['#0e5a5e', '#8c2f1b', '#20407a', '#5d2347', '#1a1a1a'];
 
 // ---------- storage: IndexedDB, or memory when the browser refuses it
 let db = null;
@@ -27,6 +28,7 @@ function change(stores, fn) {
     fn(s => t.objectStore(s));
   });
 }
+const rtl = () => document.documentElement.dir === 'rtl';
 const saveCfg = () => change(['kv'], s => s('kv').put(cfg, 'cfg')).catch(() => {});
 const saveSong = s => s.demo ? Promise.resolve() : change(['meta'], g => g('meta').put(s));
 
@@ -40,7 +42,7 @@ const looks = [['#e8dcc0', '#ff6240', '#072a2e'], ['#f2b632', '#1d3f72', '#f6f2e
 
 // A drawn sleeve for songs that carry no cover.
 function drawn(s) {
-  const h = hash(s.title + s.artist), [a, b, c] = looks[h % looks.length], k = (h >> 4) % 3;
+  const h = hash(s.seed || s.title + s.artist), [a, b, c] = looks[h % looks.length], k = (h >> 4) % 3;
   const art = [
     `<circle cx="300" cy="330" r="190" fill="${b}"/><circle cx="300" cy="330" r="120" fill="${c}"/><circle cx="300" cy="330" r="55" fill="${a}"/><path d="M0 440h600v160H0z" fill="${c}"/>`,
     `<path d="M0 600V300a300 300 0 0 1 600 0v300z" fill="${b}"/><path d="M110 600V330a190 190 0 0 1 380 0v270z" fill="${c}"/><path d="M215 600V360a85 85 0 0 1 170 0v240z" fill="${a}"/>`,
@@ -76,8 +78,8 @@ async function shrink(blob, max, crop) {
 }
 
 // ---------- sample tunes, made in the browser
-const demos = [['موج الفجر', [0, 4, 7, 11, 7, 4]], ['شارع الليل', [0, 3, 7, 10, 12, 7]], ['آخر الصيف', [0, 5, 9, 12, 9, 5]]]
-  .map(([title, notes], i) => ({ id: 'demo' + i, demo: true, title, artist: 'مقطع تجريبي', notes, key: 196 + i * 28, added: i, fav: false }));
+const demos = [[0, 4, 7, 11, 7, 4], [0, 3, 7, 10, 12, 7], [0, 5, 9, 12, 9, 5]]
+  .map((notes, i) => ({ id: 'demo' + i, demo: true, seed: ['موج الفجر', 'شارع الليل', 'آخر الصيف'][i] + 'مقطع تجريبي', title: '', artist: '', notes, key: 196 + i * 28, added: i, fav: false }));
 function tune(s) {
   const R = 22050, N = R * 24, v = new DataView(new ArrayBuffer(44 + N * 2)), put = (o, t) => [...t].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
   put(0, 'RIFF'); v.setUint32(4, 36 + N * 2, true); put(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
@@ -126,19 +128,19 @@ function start(id) {
   cur = id; cfg.last = id; saveCfg();
   const go = u => {
     if (cur !== id) return;
-    if (!u) return toast('ملف الأغنية غير موجود في التخزين');
+    if (!u) return toast(W.gone);
     au.src = u;
-    au.play().catch(e => { if (e.name === 'NotAllowedError') toast('اضغط تشغيل مرة ثانية'); });
+    au.play().catch(e => { if (e.name === 'NotAllowedError') toast(W.again); });
     trim(); warm(step(1));
   };
-  urls.has(id) ? go(urls.get(id)) : warm(id).then(go).catch(() => toast('تعذّرت قراءة ملف الأغنية'));
+  urls.has(id) ? go(urls.get(id)) : warm(id).then(go).catch(() => toast(W.noRead));
   if (mid !== id) center(id);
   lock(s); paint();
 }
 function toggle() {
   if (!mid) return;
   if (mid !== cur || !au.src) start(mid);
-  else if (au.paused) au.play().catch(() => toast('تعذّر التشغيل'));
+  else if (au.paused) au.play().catch(() => toast(W.noPlay));
   else au.pause();
 }
 function skip(d) {
@@ -155,7 +157,7 @@ if ('mediaSession' in navigator) for (const [k, f] of Object.entries({
 
 au.onplay = au.onpause = () => { if ('mediaSession' in navigator) navigator.mediaSession.playbackState = au.paused ? 'paused' : 'playing'; paint(); };
 au.onended = () => { if (cfg.rep) { au.currentTime = 0; au.play(); } else if (cfg.shuf || order.indexOf(cur) < order.length - 1) start(step(1)); };
-au.onerror = () => { if (au.src && cur) toast('الجهاز ما يدعم صيغة هذا الملف'); };
+au.onerror = () => { if (au.src && cur) toast(W.format); };
 let drag = false;
 function tick() {
   const mine = mid === cur && au.src, d = mine ? au.duration : NaN, t = mine ? au.currentTime : 0, p = d ? t / d : 0;
@@ -185,17 +187,17 @@ function build() {
 function center(id, now) {
   const c = rail.querySelector(`[data-id="${CSS.escape(id)}"]`); if (!c) return;
   // Right-to-left rails scroll into negative numbers.
-  rail.scrollTo({ left: -[...rail.children].indexOf(c) * c.offsetWidth, behavior: now || still.matches ? 'instant' : 'smooth' });
+  rail.scrollTo({ left: (rtl() ? -1 : 1) * [...rail.children].indexOf(c) * c.offsetWidth, behavior: now || still.matches ? 'instant' : 'smooth' });
 }
 let raf = 0, settle;
 function look() {
   raf = 0;
   const cards = rail.children; if (!cards.length) return;
-  const w = cards[0].offsetWidth, at = Math.abs(rail.scrollLeft) / w, near = Math.max(0, Math.min(cards.length - 1, Math.round(at)));
+  const side = rtl() ? -1 : 1, w = cards[0].offsetWidth, at = Math.abs(rail.scrollLeft) / w, near = Math.max(0, Math.min(cards.length - 1, Math.round(at)));
   for (let i = Math.max(0, near - 4); i <= Math.min(cards.length - 1, near + 4); i++) {
     const x = Math.max(-1.5, Math.min(1.5, i - at)), a = Math.abs(x);
     const t = cards[i].firstChild.style;
-    t.transform = `perspective(900px) translateX(${-x * 7}%) scale(${1 - a * .2}) rotateY(${still.matches ? 0 : x * 26}deg)`;
+    t.transform = `perspective(900px) translateX(${side * x * 7}%) scale(${1 - a * .2}) rotateY(${still.matches ? 0 : -side * x * 26}deg)`;
     cards[i].style.zIndex = 10 - Math.round(a * 4);
     t.opacity = 1 - a * .35;
   }
@@ -214,18 +216,18 @@ rail.addEventListener('wheel', () => { byHand = true; landing(); }, { passive: t
 const ro = new ResizeObserver(() => { if (mid) { center(mid, true); look(); } }); ro.observe(rail);
 rail.onclick = e => { const c = e.target.closest('.card'); if (c) c.dataset.id === mid ? toggle() : start(c.dataset.id); };
 rail.onkeydown = e => {
-  const d = { ArrowLeft: 1, ArrowRight: -1 }[e.key]; if (!d) return;
+  const d = ({ ArrowLeft: -1, ArrowRight: 1 }[e.key] || 0) * (rtl() ? -1 : 1); if (!d) return;
   e.preventDefault(); const s = songs[songs.findIndex(x => x.id === mid) + d]; if (s) start(s.id);
 };
 
 function paint() {
   for (const c of rail.children) { const on = c.dataset.id === cur; c.classList.toggle('out', on); c.classList.toggle('paused', on && au.paused); }
   const s = byId(mid); if (!s) return;
-  $('ti').textContent = s.title; $('ar').textContent = s.artist || 'فنان غير معروف';
+  $('ti').textContent = s.title; $('ar').textContent = s.artist || W.unknown;
   $('fav').classList.toggle('on', !!s.fav); $('fav').setAttribute('aria-pressed', !!s.fav);
   const on = mid === cur && !au.paused;
   $('pp').setAttribute('d', on ? 'M7 5h3v14H7zM14 5h3v14h-3z' : 'M8 5v14l11-7z');
-  $('play').setAttribute('aria-label', on ? 'إيقاف مؤقت' : 'تشغيل');
+  $('play').setAttribute('aria-label', on ? W.pause : W.play);
   for (const [b, v] of [['shuf', cfg.shuf], ['rep', cfg.rep]]) { $(b).classList.toggle('on', v); $(b).setAttribute('aria-pressed', v); }
   tick(); back();
 }
@@ -253,12 +255,12 @@ function back() {
 function bgButtons() {
   const mk = (v, name, css) => { const b = document.createElement('button'); b.className = 'sw'; b.style.background = css; b.style.backgroundClip = 'padding-box'; b.setAttribute('aria-label', name); b.setAttribute('aria-pressed', cfg.bg === v); b.onclick = () => { cfg.bg = v; saveCfg(); back(); bgButtons(); }; return b; };
   const s = byId(mid), pic = document.createElement('button');
-  pic.className = 'plain'; pic.textContent = cfg.bg === 'image' ? 'غيّر الصورة' : 'صورة من جهازك'; pic.onclick = () => $('fB').click();
+  pic.className = 'plain'; pic.textContent = cfg.bg === 'image' ? W.pic2 : W.pic; pic.onclick = () => $('fB').click();
   const auto = document.createElement('button');
-  auto.className = 'plain'; auto.textContent = 'لون الغلاف'; auto.setAttribute('aria-pressed', cfg.bg === 'cover');
+  auto.className = 'plain'; auto.textContent = W.byCover; auto.setAttribute('aria-pressed', cfg.bg === 'cover');
   if (cfg.bg === 'cover') auto.style.cssText = 'background:var(--ink);color:#072a2e';
   auto.onclick = () => { cfg.bg = 'cover'; saveCfg(); back(); bgButtons(); };
-  $('bgs').replaceChildren(auto, pic, ...tints.map(([c, n]) => mk(c, n, c)));
+  $('bgs').replaceChildren(auto, pic, ...tints.map((c, i) => mk(c, W.tints[i], c)));
 }
 $('fB').onchange = async e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return;
@@ -267,7 +269,7 @@ $('fB').onchange = async e => {
     await change(['kv'], s => s('kv').put(blob, 'bg'));
     if (bgImg) URL.revokeObjectURL(bgImg);
     bgImg = URL.createObjectURL(blob); cfg.bg = 'image'; cfg.dim = Math.max(cfg.dim, 50); $('dim').value = cfg.dim; saveCfg(); back(); bgButtons();
-  } catch { toast('تعذّرت قراءة الصورة'); }
+  } catch { toast(W.noImg); }
 };
 $('dim').oninput = e => { cfg.dim = +e.target.value; back(); };
 $('dim').onchange = saveCfg;
@@ -279,7 +281,7 @@ async function add(files) {
   for (const f of files) {
     if (!/^audio\//.test(f.type) && !/\.(mp3|m4a|aac|wav|flac|ogg|opus|aiff?)$/i.test(f.name)) { bad++; continue; }
     if (songs.some(s => s.name === f.name && s.size === f.size)) { dup++; continue; }
-    toast(`جاري الإضافة ${++n} من ${files.length}`);
+    toast(W.adding(++n, files.length));
     const t = await Tags.read(f);
     const s = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 8), name: f.name, size: f.size, title: t.title, artist: t.artist || '', album: t.album || '', fav: false, added: Date.now() + n / 1000 };
     if (t.cover) try { const c = await shrink(t.cover, 600, true); s.cover = c.blob; s.color = c.color; } catch {}
@@ -293,8 +295,8 @@ async function add(files) {
     if (!cfg.demoGone) { cfg.demoGone = true; if (byId(cur)?.demo) { au.pause(); au.removeAttribute('src'); cur = null; } songs = songs.filter(s => !s.demo); }
     newOrder(cur); mid = first; saveCfg(); build();
   }
-  const m = [ok && `انضافت الأغاني: ${ok}`, dup && `موجودة من قبل: ${dup}`, bad && `ملفات غير صوتية: ${bad}`, full && 'توقفت الإضافة، المساحة ما تكفي', ok && !db && 'المتصفح منع الحفظ، بتختفي عند الإغلاق'].filter(Boolean);
-  if (m.length) toast(m.join('، '));
+  const m = [ok && W.added(ok), dup && W.dup(dup), bad && W.bad(bad), full && W.full, ok && !db && W.temp].filter(Boolean);
+  if (m.length) toast(m.join(W.comma));
 }
 $('bAdd').onclick = $('bAdd2').onclick = () => $('fA').click();
 $('fA').onchange = async e => { const f = [...e.target.files]; e.target.value = ''; await add(f); };
@@ -311,52 +313,69 @@ function list() {
   $('songs').replaceChildren(...hit.map(s => {
     const li = document.createElement('li'), b = document.createElement('button'), im = document.createElement('img'), sp = document.createElement('span'), t = document.createElement('b'), a = document.createElement('small');
     b.className = 's' + (s.id === cur ? ' now' : ''); im.src = cover(s); im.alt = ''; im.loading = 'lazy';
-    t.textContent = s.title; a.textContent = s.artist || 'فنان غير معروف'; sp.append(t, a); b.append(im, sp);
+    t.textContent = s.title; a.textContent = s.artist || W.unknown; sp.append(t, a); b.append(im, sp);
     b.onclick = () => { $('dList').close(); start(s.id); }; li.append(b); return li;
   }));
   $('noHit').hidden = hit.length > 0;
-  $('noHit').textContent = tab === 'fav' && !q ? 'ما فيه مفضلة بعد. اضغط القلب تحت أي غلاف.' : 'ما فيه نتائج.';
+  $('noHit').textContent = tab === 'fav' && !q ? W.noFav : W.noHit;
   $('tAll').setAttribute('aria-pressed', tab === 'all'); $('tFav').setAttribute('aria-pressed', tab === 'fav');
 }
 $('bList').onclick = () => { list(); $('dList').showModal(); };
 $('q').oninput = list;
 $('tAll').onclick = () => { tab = 'all'; list(); };
 $('tFav').onclick = () => { tab = 'fav'; list(); };
-$('bSet').onclick = async () => {
-  bgButtons(); $('dim').value = cfg.dim;
+function usage() {
   const mine = songs.filter(s => !s.demo), mb = mine.reduce((a, s) => a + s.size, 0) / 1048576;
-  $('store').textContent = `أغانيك: ${mine.length}، وحجمها ${mb.toFixed(1)} ميغابايت.` + (db ? '' : ' المتصفح منع الحفظ الدائم هنا.');
-  $('dSet').showModal();
-};
-$('fav').onclick = () => { const s = byId(mid); if (s) { s.fav = !s.fav; saveSong(s).catch(() => toast('تعذّر الحفظ')); paint(); } };
+  $('store').textContent = W.used(mine.length, mb.toFixed(1)) + (db ? '' : W.noStore);
+}
+$('bSet').onclick = () => { bgButtons(); usage(); $('dim').value = cfg.dim; $('dSet').showModal(); };
+$('fav').onclick = () => { const s = byId(mid); if (s) { s.fav = !s.fav; saveSong(s).catch(() => toast(W.noSave)); paint(); } };
 $('shuf').onclick = () => { cfg.shuf = !cfg.shuf; newOrder(cur || mid); saveCfg(); paint(); if (cur) warm(step(1)); };
 $('rep').onclick = () => { cfg.rep = !cfg.rep; saveCfg(); paint(); };
 $('play').onclick = toggle; $('next').onclick = () => skip(1); $('prev').onclick = () => skip(-1);
 
 let sure = false;
-$('edit').onclick = () => { const s = byId(mid); if (!s) return; editing = s.id; sure = false; $('eD').textContent = 'حذف'; $('eT').value = s.title; $('eA').value = s.artist; $('dEdit').showModal(); };
+$('edit').onclick = () => { const s = byId(mid); if (!s) return; editing = s.id; sure = false; $('eD').textContent = W.del; $('eT').value = s.title; $('eA').value = s.artist; $('dEdit').showModal(); };
 $('fEdit').onsubmit = e => {
   e.preventDefault(); const s = byId(editing); if (!s) return;
   s.title = $('eT').value.trim() || s.title; s.artist = $('eA').value.trim();
-  dropCover(s.id); saveSong(s).catch(() => toast('تعذّر الحفظ')); $('dEdit').close(); build(); paint(); if (cur === s.id) lock(s);
+  dropCover(s.id); saveSong(s).catch(() => toast(W.noSave)); $('dEdit').close(); build(); paint(); if (cur === s.id) lock(s);
 };
 $('eC').onclick = () => { coverFor = editing; $('fC').click(); };
 $('fC').onchange = async e => {
   const f = e.target.files[0], s = byId(coverFor); e.target.value = ''; if (!f || !s) return;
   try { const c = await shrink(f, 600, true); s.cover = c.blob; s.color = c.color; await saveSong(s); dropCover(s.id); $('dEdit').close(); build(); paint(); if (cur === s.id) lock(s); }
-  catch { toast('تعذّرت قراءة الصورة'); }
+  catch { toast(W.noImg); }
 };
 $('eD').onclick = async () => {
-  if (!sure) { sure = true; $('eD').textContent = 'اضغط مرة ثانية للحذف'; return; }
+  if (!sure) { sure = true; $('eD').textContent = W.sure; return; }
   const id = editing, s = byId(id); if (!s) return;
-  try { if (!s.demo) await change(['meta', 'file'], g => { g('meta').delete(id); g('file').delete(id); }); } catch { return toast('تعذّر الحذف'); }
+  try { if (!s.demo) await change(['meta', 'file'], g => { g('meta').delete(id); g('file').delete(id); }); } catch { return toast(W.noDel); }
   if (cur === id) { au.pause(); au.removeAttribute('src'); au.load(); cur = null; }
   songs = songs.filter(x => x.id !== id); order = order.filter(x => x !== id); dropCover(id);
   if (!songs.length) { cfg.demoGone = true; saveCfg(); }
   if (mid === id) mid = null;
-  $('dEdit').close(); build(); paint(); toast('انحذفت الأغنية');
+  $('dEdit').close(); build(); paint(); toast(W.deleted);
 };
 addEventListener('keydown', e => { if (e.code === 'Space' && !e.target.closest('input,button,dialog')) { e.preventDefault(); toggle(); } });
+
+// ---------- language
+function speak(l) {
+  W = Words[l]; cfg.lang = l;
+  document.documentElement.lang = l; document.documentElement.dir = l === 'ar' ? 'rtl' : 'ltr';
+  document.querySelectorAll('[data-t]').forEach(e => { e.textContent = W[e.dataset.t]; });
+  document.querySelectorAll('[data-a]').forEach(e => e.setAttribute('aria-label', W[e.dataset.a]));
+  $('q').placeholder = W.hint;
+  demos.forEach((s, i) => { s.title = W.demos[i]; s.artist = W.demo; });
+  $('lAr').setAttribute('aria-pressed', l === 'ar'); $('lEn').setAttribute('aria-pressed', l === 'en');
+}
+function swap(l) {
+  if (cfg.lang === l) return;
+  byHand = false; clearTimeout(landT); $('toast').classList.remove('on'); $('toast').textContent = '';
+  speak(l); saveCfg(); build(); paint(); usage(); bgButtons();
+  if (byId(cur)) lock(byId(cur));
+}
+$('lAr').onclick = () => swap('ar'); $('lEn').onclick = () => swap('en');
 
 // ---------- start
 (async () => {
@@ -366,7 +385,8 @@ addEventListener('keydown', e => { if (e.code === 'Space' && !e.target.closest('
     const b = await read('kv', 'bg'); if (b) bgImg = URL.createObjectURL(b);
     songs = await all();
   } catch (e) { console.warn(e); }
-  if (!songs.length && !cfg.demoGone) songs = demos;
+  speak(Words[cfg.lang] ? cfg.lang : /^ar/i.test(navigator.language) ? 'ar' : 'en');
+  if (!songs.length && !cfg.demoGone) songs = [...demos];
   build();
   const local = /(^|\.)claude(usercontent)?\.(ai|com)$/.test(location.hostname);
   if (matchMedia('(display-mode:standalone)').matches || navigator.standalone || local || window.claude) $('inst').hidden = true;
